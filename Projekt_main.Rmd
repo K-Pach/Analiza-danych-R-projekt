@@ -12,6 +12,9 @@ library(validate)
 library(validatetools)
 library(dcmodify)
 library(errorlocate)
+library(mice)
+library(ggmice)
+library(ggplot2)
 kosz <- read.csv("players_stats_by_season_full_details.csv")
 ```
 
@@ -36,6 +39,10 @@ gg_miss_fct(kosz, fct = League)
 # tutaj usuniemy niepotrzebne kolumny
 kosz$weight <- NULL
 kosz$height <- NULL
+kosz$draft_round <- NULL
+kosz$draft_pick <- NULL
+kosz$draft_team <- NULL
+kosz$high_school <- NULL 
 kosz <- kosz %>%
   mutate(id = row_number(), .before = 1)
 ```
@@ -53,18 +60,62 @@ rules <- validator(
   height_cm > 0,
   height_cm < 300
 )
+rule1 <- validator(FTM <= FTA)
 detach(kosz)
 ```
 
 ```{r}
-cf <- confront(kosz, rules, key = "id")
-
+cf <- confront(kosz, rule1, key = "id")
+cf
+summary(cf)
 barplot(cf)
 ```
 
 ```{r}
-#dane_naprawione <- replace_errors(dane, reguly)
+kosz2 <- replace_errors(kosz, rule1)
+cf <- confront(kosz2, rule1, key = "id")
+cf
+summary(cf)
+locate_errors(kosz, rule1)
+which(is.na(kosz2$FTM))
+which(is.na(kosz2$birth_year))
 # sprawdzenie sumy braków
-# sum(is.na(kosz)) a w drugim wierszu zamiast kosz naprawione dane
+#sum(is.na(kosz)) a w drugim wierszu zamiast kosz naprawione dane
+```
+
+```{r}
+set.seed(123)
+metody <- make.method(kosz2)
+metody[] <- ""
+wybrane <- c("FTM", "height_cm", "weight_kg")
+metody[wybrane] <- "pmm"
+
+imp <- mice(kosz2, method = metody, m=5, maxit = 10, printFlag = FALSE)
+
+```
+
+```{r}
+plot_trace(imp, trend = TRUE)
+```
+
+
+```{r}
+ggmice(imp, aes(x = FTM, y = FTA )) + geom_point()
+ggmice(imp, aes(x = FTM)) + geom_density()
+```
+
+```{r}
+ggmice(imp, aes(x = weight_kg , y = height_cm)) + geom_point()
+ggmice(imp, aes(x = weight_kg )) + geom_density()
+```
+
+```{r}
+ggmice(imp, aes(x = height_cm , y = weight_kg )) + geom_point()
+ggmice(imp, aes(x = height_cm )) + geom_density()
+
+```
+
+```{r}
+kosz_czyste <- complete(imp, 1)
 ```
 
