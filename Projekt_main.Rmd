@@ -15,6 +15,7 @@ library(errorlocate)
 library(mice)
 library(ggmice)
 library(ggplot2)
+library(scales)
 kosz <- read.csv("players_stats_by_season_full_details.csv")
 ```
 
@@ -119,3 +120,23 @@ ggmice(imp, aes(x = height_cm )) + geom_density()
 kosz_czyste <- complete(imp, 1)
 ```
 
+```{r}
+#Dodawanie zmiennych
+kosz_czyste <- kosz_czyste %>%
+  mutate('FG%' = ifelse(FGA > 0,
+                  round((FGM / FGA) * 100, digits = 2), 0.00),
+  '3P%' = ifelse(X3PA > 0,
+           round((X3PM / X3PA) * 100, digits = 2), 0.00),
+  'FT%' = ifelse(FTA > 0,
+           round((FTM / FTA) * 100, digits = 2), 0.00),
+  'TS%' = ifelse(FGA + 0.44 * FTA > 0,
+          round((PTS / (2 * (FGA + 0.44 * FTA))) * 100, digits = 2), 0.00)) %>%
+  relocate('FG%' , .before = 11) %>%
+  relocate('3P%' , .before = 14) %>%
+  relocate('FT%' , .before = 17) %>%
+  relocate('TS%' , .before = 18)
+
+saveRDS(kosz_czyste, 'kosz_czyste.rds')
+
+
+```
