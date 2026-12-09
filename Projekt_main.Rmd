@@ -16,6 +16,10 @@ library(mice)
 library(ggmice)
 library(ggplot2)
 library(scales)
+library(maps)
+library(plotly)
+library(countrycode)
+library(dplyr)
 kosz <- read.csv("players_stats_by_season_full_details.csv")
 ```
 
@@ -157,11 +161,104 @@ saveRDS(kosz_czyste, 'kosz_czyste.rds')
 
 ## 3. Wizualizacja danych
 # 3.1 Ogólna wizualizacja danych 
-1) wizualizacja skąd pochodzą zawodnicy (ilu graczy jest z danego kraju) - może wykres słupkowy 
+1) wizualizacja skąd pochodzą zawodnicy (ilu graczy jest z danego kraju) - jakaś mapka moze 
+
+```{r}
+(kosz_czyste %>%
+  distinct(Player, birth_date, nationality) %>%
+  mutate(region = recode(sub(" /.*", "", nationality),
+                         "United States" = "USA",
+                         "United Kingdom" = "UK")) %>%
+  count(region, name = "gracze") %>%
+  right_join(map_data("world") %>% filter(region != "Antarctica"), by = "region") %>%
+  mutate(kraj_pl = coalesce(countrycode(region, "country.name", "cldr.name.pl"), region)) %>%
+  ggplot(aes(long, lat, group = group, fill = gracze,
+             text = paste0("Kraj: ", kraj_pl, "<br>Gracze: ", ifelse(is.na(gracze), 0, gracze)))) +
+  geom_polygon(color = "white", linewidth = 0.1) +
+  scale_fill_viridis_c(trans = "log10", na.value = "grey90", name = "Gracze") +
+  labs(title = "Pochodzenie zawodników według krajów") +
+  theme_void()) %>%
+  ggplotly(tooltip = "text")
+```
+
+
 2) jak zmieniał się styl gry, średnia liczba rzutów za 3 punkty - wykres liniowy
 
+```{r}
+(kosz_czyste %>%
+  filter(League %in% c("NBA", "Euroleague", "Spanish-ACB", "Polish-TBL"), GP > 0) %>%
+  group_by(Season, League) %>%
+  summarise(
+    srednia_3PA = round(mean(X3PA / GP, na.rm = TRUE), 2),
+    udzial_3P = round(sum(X3PA, na.rm = TRUE) / sum(FGA, na.rm = TRUE) * 100, 1),
+    .groups = "drop"
+  ) %>%
+  ggplot(aes(x = Season, y = srednia_3PA, color = League, group = League,
+             text = paste0("Sezon: ", Season,
+                           "<br>Liga: ", League,
+                           "<br>Śr. prób za 3 / mecz: ", srednia_3PA,
+                           "<br>Udział rzutów za 3: ", udzial_3P, "%"))) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Ewolucja rzutów za 3 punkty na mecz (1999–2020)",
+    x = "Sezon",
+    y = "Średnia liczba rzutów za 3 na mecz (na zawodnika)",
+    color = "Liga"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))) %>%
+  ggplotly(tooltip = "text")
+```
+
+
+
 # 3.2 Porównanie lig 
-1) warunki fizyczne porównanie wzrostu i wagi graczy w ligach - wykres pudełkowy
+1) warunki fizyczne porównanie wzrostu i wagi graczy w ligach
+
+```{r}
+(kosz_czyste %>%
+  filter(League %in% c("NBA", "Euroleague", "Chinese-CBA", "Australian-NBL",
+                       "Brazilian-NBB", "Argentinian-Liga-A", 
+                       "South-Korean-KBL", "Japanese-BLeague"),
+         !is.na(height_cm), !is.na(weight_kg)) %>%
+  distinct(League, Player, birth_date, height_cm, weight_kg) %>%
+  mutate(Liga = recode(League,
+                       "NBA" = "NBA (Ameryka Płn.)",
+                       "Euroleague" = "Euroliga (Europa)",
+                       "Chinese-CBA" = "Chiny (CBA)",
+                       "Australian-NBL" = "Australia (NBL)",
+                       "Brazilian-NBB" = "Brazylia (NBB)",
+                       "Argentinian-Liga-A" = "Argentyna (Liga A)",
+                       "South-Korean-KBL" = "Korea Płd. (KBL)",
+                       "Japanese-BLeague" = "Japonia (B.League)")) %>%
+  group_by(Liga) %>%
+  summarise(
+    `Średni wzrost (cm)` = round(mean(height_cm), 1),
+    `Średnia waga (kg)` = round(mean(weight_kg), 1),
+    .groups = "drop"
+  ) %>%
+  pivot_longer(cols = c(`Średni wzrost (cm)`, `Średnia waga (kg)`),
+               names_to = "miara", values_to = "wartosc") %>%
+  ggplot(aes(x = wartosc, y = reorder(Liga, wartosc),
+             text = paste0("Liga: ", Liga, "<br>", miara, ": ", wartosc))) +
+  geom_segment(aes(x = ifelse(grepl("wzrost", miara), 190, 90), xend = wartosc,
+                   yend = Liga), color = "grey70", linewidth = 1) +
+  geom_point(aes(color = miara), size = 4) +
+  facet_wrap(~miara, scales = "free_x") +
+  labs(
+    title = "Porównanie warunków fizycznych graczy na różnych kontynentach",
+    x = "",
+    y = ""
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none",
+        strip.text = element_text(face = "bold", size = 11),
+        axis.text.y = element_text(size = 11))) %>%
+  ggplotly(tooltip = "text")
+```
+
+
 2) styl gry; liczba rzutów za 3 punkty vs skuteczność tych rzutów a każdy z tych punktów w tych ligach 
 3) porównanie sezonu do play-off w nba 
 liczba punktów, liczba fauli i czas spędzony na boisku - wykres słupkowy grupowany i punkty na mecz poszczególnych zawodników
