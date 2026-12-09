@@ -130,13 +130,48 @@ kosz_czyste <- kosz_czyste %>%
   'FT%' = ifelse(FTA > 0,
            round((FTM / FTA) * 100, digits = 2), 0.00),
   'TS%' = ifelse(FGA + 0.44 * FTA > 0,
-          round((PTS / (2 * (FGA + 0.44 * FTA))) * 100, digits = 2), 0.00)) %>%
+          round((PTS / (2 * (FGA + 0.44 * FTA))) * 100, digits = 2), 0.00),
+  'PTS/GP' = ifelse(GP > 0,
+              round(PTS / GP, digits = 2),0.00),
+  'REB/GP' = ifelse(GP > 0,
+              round(REB / GP, digits = 2),0.00),
+  'AST/GP' = ifelse(GP > 0,
+              round(AST / GP, digits = 2),0.00),
+  'BLK/GP' = ifelse(GP > 0,
+              round(BLK / GP, digits = 2),0.00),
+  'STL/GP' = ifelse(GP > 0,
+              round(STL / GP, digits = 2),0.00)) %>%
   relocate('FG%' , .before = 11) %>%
   relocate('3P%' , .before = 14) %>%
   relocate('FT%' , .before = 17) %>%
-  relocate('TS%' , .before = 18)
-
+  relocate('TS%' , .before = 18) %>%
+  relocate('PTS/GP' , .before = 19) %>%
+  relocate('REB/GP' , .before = 20) %>%
+  relocate('AST/GP' , .before = 21) %>%
+  relocate('BLK/GP' , .before = 22) %>%
+  relocate('STL/GP' , .before = 23)
 saveRDS(kosz_czyste, 'kosz_czyste.rds')
 
 
 ```
+
+## 3. Wizualizacja danych
+# 3.1 Ogólna wizualizacja danych 
+1) wizualizacja skąd pochodzą zawodnicy (ilu graczy jest z danego kraju) - może wykres słupkowy 
+2) jak zmieniał się styl gry, średnia liczba rzutów za 3 punkty - wykres liniowy
+
+# 3.2 Porównanie lig 
+1) warunki fizyczne porównanie wzrostu i wagi graczy w ligach - wykres pudełkowy
+2) styl gry; liczba rzutów za 3 punkty vs skuteczność tych rzutów a każdy z tych punktów w tych ligach 
+3) porównanie sezonu do play-off w nba 
+liczba punktów, liczba fauli i czas spędzony na boisku - wykres słupkowy grupowany i punkty na mecz poszczególnych zawodników
+
+# 3.3 Według zawodników
+1) wzrost (height_cm) z liczbą asyst (AST / GP), zbiórek i bloków (BLK / GP). Wyjdzie prosta zależność: im niższy gracz, tym więcej asyst; im wyższy, tym więcej zbiórek i bloków.
+2) Na jednej osi minuty na mecz (MIN / GP), na drugiej punkty na mecz (PTS / GP), a kolorem skuteczność rzutów z gry (FGM / FGA). Od razu widać liderów drużyn (dużo grają, dużo rzucają) od graczy zadaniowych (grają mało, ale mają wysoką skuteczność).
+
+# 3.4 Konkretni zawodnicy 
+1) Przebieg kariery z wiekiem (wykres liniowy): 3–4 znane nazwiska (np. LeBron James, Kobe Bryant, Dirk Nowitzki, Marcin Gortat), jak zmieniała się ich średnia punktów na mecz (PTS / GP) od początku kariery do jej końca. skuteczność
+2) Porównanie dwóch różnych graczy (wykres radarowy): Zestawienie np. klasycznego centra sprzed lat (Shaquille O'Neal z 1999/2000) z nowoczesnym strzelcem (np. Stephen Curry) 
+wykres porównujący statystyki konkretnego zawodnika (np Jimmy Butler) między sezonem zasadniczym a playoffs, kto jest lepszy w ważnym momencie, a kto nie
+
